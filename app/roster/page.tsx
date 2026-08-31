@@ -106,9 +106,16 @@ export default function RosterPage() {
     if (!selectedDept) return;
     
     const fetchAssignments = async () => {
-      const yearMonth = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`;
+      let url = `/api/roster?department=${selectedDept}`;
+      if (fromDate && toDate) {
+        url += `&startDate=${fromDate}&endDate=${toDate}`;
+      } else {
+        const yearMonth = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`;
+        url += `&yearMonth=${yearMonth}`;
+      }
+      
       try {
-        const res = await fetch(`/api/roster?department=${selectedDept}&yearMonth=${yearMonth}`);
+        const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
           setAssignments(data);
@@ -121,12 +128,27 @@ export default function RosterPage() {
     };
     
     fetchAssignments();
-  }, [selectedDept, selectedMonth, selectedYear]);
+  }, [selectedDept, selectedMonth, selectedYear, fromDate, toDate]);
 
-  // Generate days for the selected month
+  // Generate days for the selected month or date range
   const daysInMonth = useMemo(() => {
+    let days = [];
+    if (fromDate && toDate) {
+      const start = new Date(fromDate);
+      const end = new Date(toDate);
+      if (start <= end) {
+        let current = new Date(start);
+        let maxDays = 366; // Limit to roughly one year to prevent huge allocations
+        while (current <= end && maxDays > 0) {
+          days.push(new Date(current));
+          current.setDate(current.getDate() + 1);
+          maxDays--;
+        }
+        return days;
+      }
+    }
+    
     const date = new Date(selectedYear, selectedMonth, 1);
-    const days = [];
     while (date.getMonth() === selectedMonth) {
       days.push(new Date(date));
       date.setDate(date.getDate() + 1);
@@ -171,21 +193,32 @@ export default function RosterPage() {
     });
   }, [globalShifts, activeDeptObj]);
 
-  const getShiftForDay = (empId: string, dateKey: string, isWeekend: boolean) => {
+  const getShiftForDay = (empId: string, dateKey: string) => {
+    let assignedShift = "";
     // Check assignments for this day
     for (const shift of departmentShifts) {
       const key = `${dateKey}_${shift.name}`;
       if (assignments[key]) {
         if (assignments[key].includes(`RD:${empId}`)) {
-          return "RD";
+          assignedShift = "RD";
+          break;
         }
         if (assignments[key].includes(empId)) {
-          return shift.name;
+          assignedShift = shift.name;
+          break;
         }
       }
     }
-    // No automatic W/O on weekends; only show data when explicitly added
-    return "";
+    
+    const holiday = getHolidayForDay(dateKey);
+    if (holiday) {
+      const upperShift = assignedShift.toUpperCase();
+      if (!assignedShift || upperShift === "W/O" || upperShift === "WO" || upperShift === "OFF" || upperShift === "RD") {
+        return "PH";
+      }
+    }
+    
+    return assignedShift;
   };
 
   const getHolidayForDay = (dateKey: string) => {
@@ -253,7 +286,7 @@ export default function RosterPage() {
         const dateKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
         const isWeekend = day.getDay() === 0;
         const holiday = getHolidayForDay(dateKey);
-        rowData.push(getShiftForDay(person.empId, dateKey, isWeekend || !!holiday));
+        rowData.push(getShiftForDay(person.empId, dateKey));
       });
       
       const excelRow = worksheet.addRow(rowData);
@@ -273,12 +306,12 @@ export default function RosterPage() {
             cell.font = { color: { argb: 'FF000000' }, bold: true };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argbColor } };
           } else if (isSunday) {
-            cell.font = { color: { argb: 'FFFF0000' }, bold: true };
+            cell.font = { color: { argb: 'FF000000' }, bold: true }; // Black text for working on Sunday
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFEBEB' } };
           }
 
           const cellVal = String(cell.value || "");
-          if (cellVal === "W/O" || cellVal === "WO") {
+          if (cellVal === "W/O" || cellVal === "WO" || cellVal === "PH") {
             cell.font = { color: { argb: 'FFFF0000' }, bold: true };
             if (!isSunday && !holiday) {
               cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF9FAFB' } };
@@ -347,6 +380,8 @@ export default function RosterPage() {
 
   const saveToDatabase = async () => {
     const yearMonth = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`;
+    const visibleDates = daysInMonth.map(d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+    
     try {
       const res = await fetch('/api/roster', {
         method: 'POST',
@@ -354,6 +389,7 @@ export default function RosterPage() {
         body: JSON.stringify({
           department: selectedDept,
           yearMonth,
+          visibleDates,
           assignments
         })
       });
@@ -636,9 +672,9 @@ export default function RosterPage() {
                       const dateKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
                       const isWeekend = day.getDay() === 0;
                       const holiday = getHolidayForDay(dateKey);
-                      const shift = getShiftForDay(person.empId, dateKey, isWeekend || !!holiday);
+                      const shift = getShiftForDay(person.empId, dateKey);
                       
-                      const isOff = shift === "W/O" || shift === "WO" || shift === "RD";
+                      const isOff = shift === "W/O" || shift === "WO" || shift === "RD" || shift === "PH";
                       
                       let cellBg = 'bg-transparent';
                       let customStyle: React.CSSProperties = {};
@@ -650,7 +686,7 @@ export default function RosterPage() {
                         textColorClass = 'font-bold';
                       } else if (isWeekend) {
                         cellBg = 'bg-red-50 print-color-adjust-exact';
-                        textColorClass = 'text-red-700 font-bold';
+                        textColorClass = 'text-slate-900 font-bold'; // Working on Sunday gets black text
                       }
                       
                       if (isOff) {

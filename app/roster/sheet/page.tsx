@@ -110,9 +110,16 @@ export default function RosterSheetPage() {
     if (!selectedDept) return;
     
     const fetchAssignments = async () => {
-      const yearMonth = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`;
+      let url = `/api/roster?department=${selectedDept}`;
+      if (fromDate && toDate) {
+        url += `&startDate=${fromDate}&endDate=${toDate}`;
+      } else {
+        const yearMonth = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`;
+        url += `&yearMonth=${yearMonth}`;
+      }
+      
       try {
-        const res = await fetch(`/api/roster?department=${selectedDept}&yearMonth=${yearMonth}`);
+        const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
           setAssignments(data);
@@ -125,7 +132,7 @@ export default function RosterSheetPage() {
     };
     
     fetchAssignments();
-  }, [selectedDept, selectedMonth, selectedYear]);
+  }, [selectedDept, selectedMonth, selectedYear, fromDate, toDate]);
 
   const sigOptions = useMemo(() => {
     return authorisations.filter(a => a.department === selectedDept && !isActuallyDefault(a.isDefault));
@@ -151,8 +158,23 @@ export default function RosterSheetPage() {
   };
 
   const daysInMonth = useMemo(() => {
+    let days = [];
+    if (fromDate && toDate) {
+      const start = new Date(fromDate);
+      const end = new Date(toDate);
+      if (start <= end) {
+        let current = new Date(start);
+        let maxDays = 366; // Limit to roughly one year to prevent huge allocations
+        while (current <= end && maxDays > 0) {
+          days.push(new Date(current));
+          current.setDate(current.getDate() + 1);
+          maxDays--;
+        }
+        return days;
+      }
+    }
+    
     const date = new Date(selectedYear, selectedMonth, 1);
-    const days = [];
     while (date.getMonth() === selectedMonth) {
       days.push(new Date(date));
       date.setDate(date.getDate() + 1);

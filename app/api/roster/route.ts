@@ -17,17 +17,25 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const department = searchParams.get("department");
   const yearMonth = searchParams.get("yearMonth"); // Format: "YYYY-MM"
+  const startDate = searchParams.get("startDate");
+  const endDate = searchParams.get("endDate");
 
-  if (!department || !yearMonth) {
+  if (!department) {
     return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
   }
 
   try {
+    let whereClause: any = { department: department };
+    if (startDate && endDate) {
+      whereClause.date = { gte: startDate, lte: endDate };
+    } else if (yearMonth) {
+      whereClause.date = { startsWith: yearMonth };
+    } else {
+      return NextResponse.json({ error: "Missing date parameters" }, { status: 400 });
+    }
+
     const records = await prisma.roster.findMany({
-      where: {
-        department: department,
-        date: { startsWith: yearMonth }
-      }
+      where: whereClause
     });
 
     const assignments: Record<string, string[]> = {};
@@ -45,20 +53,31 @@ export async function GET(request: Request) {
 // POST: Save or update assignments
 export async function POST(request: Request) {
   try {
-    const { department, yearMonth, assignments } = await request.json();
+    const { department, yearMonth, visibleDates, assignments } = await request.json();
 
-    if (!department || !yearMonth || !assignments) {
+    if (!department || !assignments) {
       return NextResponse.json({ error: "Missing data" }, { status: 400 });
     }
 
     await prisma.$transaction(async (tx) => {
-      // Clear old records for the month to start fresh
-      await tx.roster.deleteMany({
-        where: {
-          department: department,
-          date: { startsWith: yearMonth }
-        }
-      });
+      // Clear old records for the visible dates or month to start fresh
+      if (visibleDates && Array.isArray(visibleDates) && visibleDates.length > 0) {
+        await tx.roster.deleteMany({
+          where: {
+            department: department,
+            date: { in: visibleDates }
+          }
+        });
+      } else if (yearMonth) {
+        await tx.roster.deleteMany({
+          where: {
+            department: department,
+            date: { startsWith: yearMonth }
+          }
+        });
+      } else {
+        throw new Error("No dates provided to clear");
+      }
 
       // Format the new records
       const newRecords = [];
@@ -67,6 +86,12 @@ export async function POST(request: Request) {
         
         const [date, ...shiftParts] = key.split('_');
         const shiftName = shiftParts.join('_'); 
+
+        if (visibleDates && Array.isArray(visibleDates) && visibleDates.length > 0) {
+          if (!visibleDates.includes(date)) continue;
+        } else if (yearMonth) {
+          if (!date.startsWith(yearMonth)) continue;
+        }
 
         newRecords.push({
           date,
