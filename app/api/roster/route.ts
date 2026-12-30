@@ -1,16 +1,5 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-import { Pool } from "pg";
-import { PrismaPg } from "@prisma/adapter-pg";
-
-// 1. Set up the connection pool using your environment variable
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-
-// 2. Initialize the Prisma adapter
-const adapter = new PrismaPg(pool);
-
-// 3. Pass the adapter to the Prisma Client
-const prisma = new PrismaClient({ adapter });
+import { prisma } from "@/app/lib/prisma";
 
 // GET: Fetch all roster assignments for a specific month and department
 export async function GET(request: Request) {
@@ -25,7 +14,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    let whereClause: any = { department: department };
+    const whereClause: {
+      department: string;
+      date?: { gte: string; lte: string } | { startsWith: string };
+    } = { department };
     if (startDate && endDate) {
       whereClause.date = { gte: startDate, lte: endDate };
     } else if (yearMonth) {

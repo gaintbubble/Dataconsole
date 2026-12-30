@@ -4,27 +4,41 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  // The url line has been removed from here!
 }
 
-// ... keep all your other models exactly the same
-
 model PatientRecord {
-  id          String   @id @default(uuid())
-  firstName   String
-  lastName    String
-  dateOfBirth DateTime?
-  gender      String?
-  phone       String?
+  id            String   @id @default(cuid())
+  slNo          String?
+  umrNo         String?
+  patientName   String?
+  age           String?
+  gender        String?
+  admnNo        String?
+  billNo        String?
+  parameterName String?
+  resultValue   String?
+  department    String?
+  isOd          String?
+  ward          String?
+  resultDate    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Admission {
+  id          String   @id @default(cuid())
+  admnNo      String   @unique 
+  umrNo       String?
+  patientName String?
+  department  String?
+  ward        String?
+  status      String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-
-  reports     Report[]
-  billings    Billing[]
 }
 
 model MappingDictionary {
-  id           String   @id @default(uuid())
+  id           String   @id @default(cuid())
   category     String
   originalName String
   shortName    String
@@ -36,43 +50,7 @@ model MappingDictionary {
   @@unique([category, originalName])
 }
 
-model Report {
-  id                 String               @id @default(uuid())
-  patientId          String
-  status             String               @default("PENDING") 
-  notes              String?
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
-  
-  patient            PatientRecord        @relation(fields: [patientId], references: [id])
-  microbiologyResult MicrobiologyResult? 
-}
-
-model MicrobiologyResult {
-  id          String   @id @default(uuid())
-  reportId    String   @unique
-  sampleType  String
-  organism    String?
-  sensitivity String?
-  notes       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
-}
-
-model Billing {
-  id          String   @id @default(uuid())
-  patientId   String
-  totalAmount Float
-  status      String   @default("UNPAID")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  patient     PatientRecord @relation(fields: [patientId], references: [id])
-}
-
-// UPDATED ROSTER MODEL TO SUPPORT MATRIX FORMAT
+// ROSTER MODELS
 model Roster {
   id         String   @id @default(uuid())
   date       String   
@@ -147,4 +125,171 @@ model SystemSetting {
   showQrCode  Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// ==========================================
+// QUALITY CONTROL (IQC) MODELS
+// ==========================================
+
+model QcServiceGroup {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  code        String   @default("")
+  description String   @default("")
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model QcInstrument {
+  id           String   @id @default(uuid())
+  name         String
+  code         String
+  manufacturer String   @default("SYSMEX")
+  department   String   @default("Haematology")
+  serviceGroup String   @default("HAEMATOLOGY")
+  serialNo     String   @default("")
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([code])
+  @@index([serviceGroup])
+}
+
+model QcParameterMaster {
+  id             String   @id @default(uuid())
+  parameterName  String
+  serviceGroup   String   @default("")
+  method         String   @default("—")
+  unit           String   @default("")
+  decimals       Int      @default(2)
+  displayOrder   Int      @default(1)
+  cvMin          Float    @default(1.0)
+  cvMax          Float    @default(1.5)
+  sdLimit        Float    @default(2.0)
+  targetMean     Float?
+  targetSd       Float?
+  targetCv       Float?
+  showInSummary  Boolean  @default(true)
+  instrumentCode String   @default("*")
+  updatedAt      DateTime @updatedAt
+
+  @@unique([parameterName, instrumentCode])
+  @@index([serviceGroup])
+  @@index([displayOrder])
+}
+
+model QcLotConfig {
+  id            String   @id @default(uuid())
+  instrumentId  String
+  parameterName String
+  serviceGroup  String
+  unit          String   @default("")
+  lotNumber     String
+  expiryDate    String   @default("")
+  level         String
+  targetMean    Float
+  targetSd      Float
+  enabled       Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([instrumentId])
+  @@index([lotNumber])
+}
+
+model QcRunEntry {
+  id               String   @id @default(uuid())
+  lotId            String
+  instrumentId     String
+  parameterName    String
+  level            String
+  runDate          String
+  runTime          String
+  value            Float
+  zScore           Float
+  westgardStatus   String
+  violatedRules    String[] @default([])
+  operatorName     String   @default("")
+  comment          String   @default("")
+  correctiveAction String   @default("")
+  reviewedBy       String   @default("")
+  reviewedAt       String   @default("")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([lotId])
+  @@index([instrumentId])
+  @@index([runDate])
+}
+
+model QcSavedFile {
+  id            String   @id @default(uuid())
+  fileName      String
+  relativePath  String   @default("")
+  folderName    String   @default("Root")
+  size          Int      @default(0)
+  analyzerId    String   @default("")
+  lotNumber     String   @default("")
+  version       String   @default("")
+  runsCount     Int      @default(0)
+  paramsCount   Int      @default(0)
+  minDate       String   @default("")
+  maxDate       String   @default("")
+  uploadedAt    DateTime @default(now())
+  importedToIqc Boolean  @default(false)
+  importedAt    String?
+  rawText       String   @db.Text
+
+  @@index([analyzerId])
+  @@index([lotNumber])
+}
+
+// ==========================================
+// METRICS HUB & INSTITUTE PROFILE MODELS
+// ==========================================
+
+model InstituteProfile {
+  id                  String   @id @default("singleton")
+  instituteName       String   @default("Hospital Diagnostic Services")
+  subHeading          String   @default("Clinical Laboratory & Diagnostic MIS Analytics")
+  shortCode           String   @default("HDS")
+  logoDataUrl         String   @default("") @db.Text
+  address             String   @default("")
+  phone               String   @default("")
+  email               String   @default("")
+  website             String   @default("")
+  registrationNo      String   @default("")
+  reportHeaderTitle   String   @default("")
+  reportFooterNote    String   @default("Official System-Generated Diagnostic Summary Report")
+  preparedBy          String   @default("")
+  verifiedBy          String   @default("")
+  authorizedSignatory String   @default("")
+  updatedAt           DateTime @updatedAt
+}
+
+model MetricsServiceGroup {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  enabled   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model MetricsSpecimen {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  code        String   @default("")
+  color       String   @default("#64748b")
+  description String   @default("")
+  department  String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MetricsStoreDocument {
+  key       String   @id
+  payload   Json
+  updatedAt DateTime @updatedAt
 }

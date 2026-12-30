@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, Printer, Save, Users, X, FileText, FileSpreadsheet } from "lucide-react";
+import { CalendarDays, Calculator, ChevronLeft, ChevronRight, Download, Printer, Save, Users, X, FileText, FileSpreadsheet } from "lucide-react";
+import {
+  computeEmployeeOffCount,
+  computeTargetOffCount,
+  getOffCountCellStyle,
+  type EmployeeOffCount,
+} from "./offCountUtils";
 import { useRef } from "react";
 import { useReactToPrint } from "react-to-print";
 import jsPDF from "jspdf";
@@ -42,6 +48,7 @@ export default function RosterPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [isViewMode, setIsViewMode] = useState(false);
   const [hasAutoExported, setHasAutoExported] = useState(false);
+  const [showOffCount, setShowOffCount] = useState(false);
   
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -91,7 +98,14 @@ export default function RosterPage() {
         if (shiftsRes.ok) setGlobalShifts(await shiftsRes.json());
         if (settingsRes.ok) {
           const s = await settingsRes.json();
-          if (s && !s.error) setOrgSettings(s);
+          if (s && !s.error) {
+            setOrgSettings(s);
+            try {
+              localStorage.setItem("hospital_org_settings", JSON.stringify(s));
+            } catch {
+              // ignore
+            }
+          }
         }
       } catch (error) {
         console.error("Failed to fetch roster dependencies:", error);
@@ -224,6 +238,42 @@ export default function RosterPage() {
   const getHolidayForDay = (dateKey: string) => {
     return publicHolidays.find(h => h.date.startsWith(dateKey));
   };
+
+  const offCountTarget = useMemo(
+    () => computeTargetOffCount(daysInMonth, (dk) => publicHolidays.find(h => h.date.startsWith(dk))),
+    [daysInMonth, publicHolidays]
+  );
+
+  const employeeOffCounts = useMemo(() => {
+    const map = new Map<string, EmployeeOffCount>();
+    for (let i = 0; i < activeDeptStaff.length; i++) {
+      const person = activeDeptStaff[i];
+      map.set(
+        person.empId,
+        computeEmployeeOffCount({
+          empId: person.empId,
+          days: daysInMonth,
+          departmentShifts,
+          assignments,
+          getHolidayForDay: (dk) => publicHolidays.find(h => h.date.startsWith(dk)),
+          target: offCountTarget.total,
+        })
+      );
+    }
+    return map;
+  }, [activeDeptStaff, daysInMonth, departmentShifts, assignments, publicHolidays, offCountTarget.total]);
+
+  const offCountSummary = useMemo(() => {
+    let match = 0;
+    let less = 0;
+    let more = 0;
+    for (const c of Array.from(employeeOffCounts.values())) {
+      if (c.status === "match") match++;
+      else if (c.status === "less") less++;
+      else more++;
+    }
+    return { match, less, more };
+  }, [employeeOffCounts]);
 
   const exportToExcel = async () => {
     setIsExportOpen(false);
@@ -547,6 +597,18 @@ export default function RosterPage() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0 relative">
+          <button
+            type="button"
+            onClick={() => setShowOffCount((prev) => !prev)}
+            title={`Check employee off counts (Target: ${offCountTarget.total} = ${offCountTarget.sundays} Sun + ${offCountTarget.holidays} PH)`}
+            className={`flex items-center gap-1 px-2.5 h-8 border rounded-sm font-bold text-[11px] transition-colors shadow-sm cursor-pointer ${
+              showOffCount
+                ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700"
+                : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <Calculator className="h-3.5 w-3.5" /> Off Count
+          </button>
           <div className="relative">
             <button 
               onClick={() => setIsExportOpen(!isExportOpen)}
@@ -579,6 +641,31 @@ export default function RosterPage() {
           </button>
         </div>
       </div>
+
+      {showOffCount && !isExportingPDF && !isViewMode && (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-1.5 border border-slate-300 rounded shadow-sm text-[11px] print:hidden">
+          <div className="flex flex-wrap items-center gap-3 text-slate-700">
+            <span className="font-semibold text-slate-900">
+              Expected Offs: {offCountTarget.total}
+            </span>
+            <span className="text-slate-600">
+              ({offCountTarget.sundays} Sundays + {offCountTarget.holidays} Public Holidays
+              {offCountTarget.overlap > 0 ? `, ${offCountTarget.overlap} on Sunday` : ""})
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 font-medium">
+            <span style={{ color: "#15803d" }}>
+              Green Match ({offCountTarget.total}): {offCountSummary.match}
+            </span>
+            <span style={{ color: "#dc2626" }}>
+              Red Less (&lt;{offCountTarget.total}): {offCountSummary.less}
+            </span>
+            <span style={{ color: "#c2410c" }}>
+              Orange More (&gt;{offCountTarget.total}): {offCountSummary.more}
+            </span>
+          </div>
+        </div>
+      )}
 
       <div ref={printRef} className="print-container bg-white p-4 print:p-0 print:pt-[20mm] print:px-[15mm] print:pb-[10mm]">
         
@@ -622,6 +709,14 @@ export default function RosterPage() {
                     </th>
                   );
                 })}
+                {showOffCount && (
+                  <th
+                    className="border border-slate-600 p-1 text-center font-bold w-14 sticky right-0 top-0 z-30 bg-slate-800 text-slate-100 print:hidden"
+                    title={`Expected Offs: ${offCountTarget.total} (${offCountTarget.sundays} Sun + ${offCountTarget.holidays} PH)`}
+                  >
+                    Off
+                  </th>
+                )}
               </tr>
               <tr className="h-7">
                 <th colSpan={3} className="border border-slate-600 print:border-slate-500 px-2 py-1 text-center text-[10px] font-medium text-slate-300 sticky left-0 top-9 z-30 bg-slate-700 print:text-[16px]">
@@ -643,17 +738,22 @@ export default function RosterPage() {
                     </th>
                   );
                 })}
+                {showOffCount && (
+                  <th className="border border-slate-600 p-1 text-center text-[9px] font-bold bg-slate-700 text-slate-200 sticky right-0 top-9 z-30 print:hidden">
+                    /{offCountTarget.total}
+                  </th>
+                )}
               </tr>
             </thead>
             
             <tbody className="divide-y divide-slate-200 print:divide-black">
               {isLoading ? (
                 <tr>
-                  <td colSpan={daysInMonth.length + 3} className="text-center p-8 text-slate-500 font-medium">Loading Roster...</td>
+                  <td colSpan={daysInMonth.length + 3 + (showOffCount ? 1 : 0)} className="text-center p-8 text-slate-500 font-medium">Loading Roster...</td>
                 </tr>
               ) : activeDeptStaff.length === 0 ? (
                 <tr>
-                  <td colSpan={daysInMonth.length + 3} className="text-center p-8 text-slate-500 font-medium">No active staff mapped to {selectedDept || 'this department'}</td>
+                  <td colSpan={daysInMonth.length + 3 + (showOffCount ? 1 : 0)} className="text-center p-8 text-slate-500 font-medium">No active staff mapped to {selectedDept || 'this department'}</td>
                 </tr>
               ) : (
                 activeDeptStaff.map((person, index) => (
@@ -724,6 +824,20 @@ export default function RosterPage() {
                         </td>
                       );
                     })}
+                    {showOffCount && (() => {
+                      const oc = employeeOffCounts.get(person.empId);
+                      if (!oc) return null;
+                      const st = getOffCountCellStyle(oc.status);
+                      return (
+                        <td
+                          className="border border-slate-200 p-1 text-center font-bold tabular-nums sticky right-0 z-10 print:hidden"
+                          style={{ backgroundColor: st.bg, color: st.color }}
+                          title={`WO: ${oc.wo} | RD: ${oc.rd} | PH: ${oc.ph} | Total: ${oc.total} / Target: ${oc.target} (${st.label})`}
+                        >
+                          {oc.total}
+                        </td>
+                      );
+                    })()}
                   </tr>
                 ))
               )}

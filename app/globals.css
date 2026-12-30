@@ -39,3 +39,374 @@ body {
 .sidebar-scroll:hover::-webkit-scrollbar-thumb {
   background-color: #475569; /* slate-600 */
 }
+
+/* Seamless hidden scrollbar while preserving scrollability */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* =====================================================================
+   GLOBAL COMPACT DENSITY (20% Reduced Spec) — All Portals (Screen Only)
+   Scoped via `body:has(aside)` so /login and /portal stay full-sized,
+   and strictly inside `@media screen` so @media print reports are untouched.
+   ===================================================================== */
+@media screen {
+  /* Page Headers (Top portal bar — 9.6px font, 30px height, 3.16px X margin, 0.8px border) */
+  body:has(aside) header {
+    min-height: 30px !important;
+    height: 30px !important;
+    font-size: 9.6px !important;
+    margin-left: 3.16px !important;
+    margin-right: 3.16px !important;
+    border-width: 0.8px !important;
+  }
+
+  /* Main Header inside portal pages (12px font, 16px height, 10.4px Y / 8px X margin) */
+  body:has(aside) main h1 {
+    font-size: 12px !important;
+    line-height: 16px !important;
+    min-height: 16px !important;
+    margin-top: 10.4px !important;
+    margin-bottom: 10.4px !important;
+    margin-left: 8px !important;
+    margin-right: 8px !important;
+  }
+
+  /* Buttons (9.6px font, 20px height, compact margin/padding) */
+  body:has(aside) button:not([data-keep-size="true"]),
+  body:has(aside) main a[role="button"] {
+    font-size: 9.6px !important;
+    min-height: 20px !important;
+    line-height: 1 !important;
+    margin-top: 0px !important;
+    margin-bottom: 0px !important;
+    margin-left: 2px !important;
+    margin-right: 2px !important;
+    padding: 0 5px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Field boxes: inputs, selects, textareas (8.8px font, 20px height inside headers, 16px min elsewhere) */
+  body:has(aside) main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+  body:has(aside) main select,
+  body:has(aside) header input:not([type="checkbox"]):not([type="radio"]),
+  body:has(aside) header select {
+    font-size: 8.8px !important;
+    height: 20px !important;
+    min-height: 20px !important;
+    border-width: 0.8px !important;
+    padding: 0 4px !important;
+    line-height: 18px !important;
+    box-sizing: border-box !important;
+    vertical-align: middle !important;
+  }
+
+  body:has(aside) main textarea {
+    font-size: 8.8px !important;
+    border-width: 0.8px !important;
+    padding: 2px 4px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Check boxes (10.4px × 10.4px, 9.6px font, 2.4px/2.4px/2.4px/3.2px margin) */
+  body:has(aside) input[type="checkbox"],
+  body:has(aside) input[type="radio"] {
+    font-size: 9.6px !important;
+    width: 10.4px !important;
+    height: 10.4px !important;
+    min-width: 10.4px !important;
+    min-height: 10.4px !important;
+    margin: 2.4px 2.4px 2.4px 3.2px !important;
+    vertical-align: middle !important;
+  }
+
+  /* 1. Remove border-radius from ALL tables AND their card/scroll wrappers */
+  body:has(aside) main table,
+  body:has(aside) main table thead,
+  body:has(aside) main table tbody,
+  body:has(aside) main table tfoot,
+  body:has(aside) main table tr,
+  body:has(aside) main table th,
+  body:has(aside) main table td,
+  body:has(aside) main div:has(> table),
+  body:has(aside) main div:has(> div > table),
+  body:has(aside) main div[class*="overflow-auto"]:has(table),
+  body:has(aside) main div[class*="overflow-x-auto"]:has(table),
+  body:has(aside) main div[class*="rounded"][class*="border"]:has(> table),
+  body:has(aside) main div[class*="rounded"][class*="border"]:has(> div > table),
+  body:has(aside) main section:has(> table),
+  body:has(aside) main section:has(> div > table) {
+    border-radius: 0px !important;
+  }
+
+  /* 3. Crisp margin/grid lines on ALL columns & rows of ALL tables in ALL portals */
+  body:has(aside) main table {
+    border-top: 0.8px solid #cbd5e1 !important;
+    border-left: 0.8px solid #cbd5e1 !important;
+  }
+
+  body:has(aside) main table tr {
+    height: 21.6px !important;
+  }
+
+  body:has(aside) main table th,
+  body:has(aside) main table td {
+    font-size: 8.8px !important;
+    font-weight: 400 !important;
+    line-height: 1.2 !important;
+    padding: 2.4px 3.2px !important;
+    border-top: 0.8px solid #cbd5e1 !important;
+    border-right: 0.8px solid #cbd5e1 !important;
+    border-bottom: 0.8px solid #cbd5e1 !important;
+    border-left: 0.8px solid #cbd5e1 !important;
+  }
+
+  body:has(aside) main table thead th {
+    font-weight: 500 !important;
+  }
+
+  body:has(aside) main table thead[class*="bg-slate-900"] th,
+  body:has(aside) main table thead[class*="bg-slate-800"] th,
+  body:has(aside) main table thead tr[class*="bg-slate-900"] th {
+    border-color: #475569 !important;
+  }
+
+  /* 4. Remove ALL badge backgrounds, borders & bold font across ALL portals & pages */
+  body:has(aside) main table td span,
+  body:has(aside) main table td div[class*="rounded"][class*="bg-"],
+  body:has(aside) main table td strong,
+  body:has(aside) main table td b,
+  body:has(aside) main table td a[class*="bg-"],
+  body:has(aside) main table td button[class*="bg-"],
+  body:has(aside) main table td button[class*="rounded"],
+  body:has(aside) main table td a[class*="rounded"],
+  body:has(aside) header span[class*="bg-"]:not([class*="w-2"][class*="h-2"]),
+  body:has(aside) main span[class*="rounded"][class*="bg-"] {
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    border-width: 0px !important;
+    border-radius: 0px !important;
+    box-shadow: none !important;
+    font-weight: 400 !important;
+  }
+
+  /* Keep subtle hover highlight on table action buttons & links without badge boxes */
+  body:has(aside) main table td button:hover,
+  body:has(aside) main table td a:hover {
+    background-color: #f1f5f9 !important;
+  }
+
+  body:has(aside) main table td span {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* 2. Exact UNIFORM height (20px) for ALL header & toolbar elements across ALL portals */
+  body:has(aside) header button,
+  body:has(aside) header a,
+  body:has(aside) header select,
+  body:has(aside) header input:not([type="checkbox"]):not([type="radio"]) {
+    height: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+    line-height: 18px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    vertical-align: middle !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Target ALL single-row page toolbars inside main (first/second row bars, not cards/grids/tables) */
+  body:has(aside) main :is(div[class*="bg-white"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table)), div[class*="shadow-2xs"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table))) select,
+  body:has(aside) main :is(div[class*="bg-white"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table)), div[class*="shadow-2xs"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table))) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  body:has(aside) main :is(div[class*="bg-white"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table)), div[class*="shadow-2xs"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table))) button,
+  body:has(aside) main :is(div[class*="bg-white"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table)), div[class*="shadow-2xs"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table))) a,
+  body:has(aside) main :is(div[class*="bg-white"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table)), div[class*="shadow-2xs"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table))) > div > div:has(> input[type="date"]),
+  body:has(aside) main :is(div[class*="bg-white"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table)), div[class*="shadow-2xs"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table))) > div > div:has(> input[type="text"]),
+  body:has(aside) main :is(div[class*="bg-white"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table)), div[class*="shadow-2xs"][class*="border"]:not([class*="flex-col"]):not([class*="grid"]):not(:has(table))) > div > div:has(> button) {
+    height: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+    line-height: 18px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    vertical-align: middle !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  /* Inner controls nested inside date/search/segmented-toggle wrappers stay flush inside 20px */
+  body:has(aside) main div:has(> button) > button {
+    height: 16px !important;
+    min-height: 16px !important;
+    max-height: 16px !important;
+    line-height: 14px !important;
+    margin: 0 !important;
+    padding: 0 4px !important;
+  }
+
+  body:has(aside) main div:has(> input[type="date"]) > input[type="date"],
+  body:has(aside) main div:has(> input[type="text"]) > input[type="text"] {
+    height: 16px !important;
+    min-height: 16px !important;
+    max-height: 16px !important;
+    line-height: 16px !important;
+    border: 0 !important;
+    margin: 0 !important;
+    padding: 0 2px !important;
+    background: transparent !important;
+  }
+
+  /* All Lucide icons across all portals (12.8px × 12.8px) */
+  body:has(aside) svg.lucide {
+    width: 12.8px !important;
+    height: 12.8px !important;
+    min-width: 12.8px !important;
+    min-height: 12.8px !important;
+  }
+
+  /* Table action buttons & icon links — flat, borderless, no badge background */
+  body:has(aside) main table td button,
+  body:has(aside) main table td a {
+    font-size: 8.8px !important;
+    font-weight: 400 !important;
+    width: auto !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    height: 16px !important;
+    margin: 0 1px !important;
+    padding: 1px 2px !important;
+    background-color: transparent !important;
+    border: 0 !important;
+    border-radius: 0px !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+}
+
+/* Minimal ultra-thin scrollbar for dense data tables */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.thin-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+.thin-scrollbar:hover::-webkit-scrollbar-thumb {
+  background-color: #94a3b8;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 5mm 6mm;
+}
+
+.metrics-print-sheet.print-measure {
+  width: 740px;
+}
+
+.metrics-print-sheet.print-measure .print\:hidden {
+  display: none !important;
+}
+
+.metrics-print-sheet.print-measure .print\:block {
+  display: block !important;
+}
+
+.metrics-print-sheet.print-measure .print\:flex {
+  display: flex !important;
+}
+
+.metrics-print-sheet.print-measure [class*="max-h-"] {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+.metrics-print-sheet.print-measure th,
+.metrics-print-sheet.print-measure td,
+.metrics-print-sheet.print-measure h2 {
+  line-height: 1.15 !important;
+}
+
+.metrics-print-sheet.print-measure th,
+.metrics-print-sheet.print-measure td {
+  padding: 1.5px 4px !important;
+  font-size: 8px !important;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .metrics-print-sheet {
+    zoom: var(--print-zoom, 1);
+    width: calc(100% / var(--print-zoom, 1));
+  }
+
+  .metrics-print-sheet .print-no-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .metrics-print-sheet [class*="max-h-"] {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .metrics-print-sheet table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    page-break-inside: auto;
+  }
+
+  .metrics-print-sheet th,
+  .metrics-print-sheet td {
+    padding: 1.5px 4px !important;
+    font-size: 8px !important;
+    line-height: 1.15 !important;
+  }
+
+  .metrics-print-sheet thead {
+    display: table-header-group;
+  }
+
+  .metrics-print-sheet tfoot {
+    display: table-footer-group;
+  }
+
+  .metrics-print-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

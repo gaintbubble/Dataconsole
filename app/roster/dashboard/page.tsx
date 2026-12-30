@@ -31,7 +31,7 @@ export default async function RosterDashboard({
   // 2. Collect unique empIds
   const empIdsSet = new Set<string>();
   rosterRecords.forEach(record => {
-    record.empIds.forEach(id => {
+    record.empIds.forEach((id: string) => {
       const realId = id.startsWith('RD:') ? id.substring(3) : id;
       empIdsSet.add(realId);
     });

@@ -15,17 +15,57 @@ import {
 export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("hospital_org_settings");
+        if (cached) {
+          const data = JSON.parse(cached);
+          if (data?.logoUrl) return data.logoUrl;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return null;
+  });
 
-  const [formData, setFormData] = useState({
-    orgName: "",
-    address: "",
-    phone: "",
-    email: "",
-    description: "",
-    logoUrl: "",
-    copyTo: ["", "", "", "", "", ""],
-    showQrCode: true
+  const [formData, setFormData] = useState(() => {
+    const initial = {
+      orgName: "",
+      address: "",
+      phone: "",
+      email: "",
+      description: "",
+      logoUrl: "",
+      copyTo: ["", "", "", "", "", ""],
+      showQrCode: true
+    };
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("hospital_org_settings");
+        if (cached) {
+          const data = JSON.parse(cached);
+          if (data && typeof data === "object") {
+            return {
+              orgName: data.orgName || "",
+              address: data.address || "",
+              phone: data.phone || "",
+              email: data.email || "",
+              description: data.description || "",
+              logoUrl: data.logoUrl || "",
+              copyTo: Array.isArray(data.copyTo) && data.copyTo.length > 0 
+                ? [...data.copyTo, "", "", "", "", "", ""].slice(0, 6) 
+                : ["", "", "", "", "", ""],
+              showQrCode: data.showQrCode !== undefined ? data.showQrCode : true
+            };
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return initial;
   });
 
   useEffect(() => {
@@ -33,6 +73,11 @@ export default function SettingsPage() {
       .then(res => res.json())
       .then(data => {
         if (data && !data.error) {
+          try {
+            localStorage.setItem("hospital_org_settings", JSON.stringify(data));
+          } catch {
+            // ignore
+          }
           setFormData({
             orgName: data.orgName || "",
             address: data.address || "",
@@ -94,6 +139,11 @@ export default function SettingsPage() {
       });
       
       if (res.ok) {
+        try {
+          localStorage.setItem("hospital_org_settings", JSON.stringify(formData));
+        } catch {
+          // ignore
+        }
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 3000);
       } else {

@@ -1,7 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { ChevronLeft, ChevronRight, Download, Printer, Save, Users, Plus, X, PenTool, FileText, FileSpreadsheet, Trash2 } from "lucide-react";
+import { Calculator, ChevronLeft, ChevronRight, Download, Printer, Save, Users, Plus, X, PenTool, FileText, FileSpreadsheet, Trash2 } from "lucide-react";
+import {
+  computeEmployeeOffCount,
+  computeTargetOffCount,
+  getOffCountCellStyle,
+} from "../offCountUtils";
 import { useRef } from "react";
 import { useReactToPrint } from "react-to-print";
 import jsPDF from "jspdf";
@@ -57,6 +62,7 @@ export default function RosterSheetPage() {
   const [activeCell, setActiveCell] = useState<{ date: string, shift: string, displayDate: string } | null>(null);
   const [validationError, setValidationError] = useState<{ date: string, missingSnos: string, x: number, y: number } | null>(null);
   const [rdModalInfo, setRdModalInfo] = useState<{ id: string, realId: string, cellKey: string, isRd: boolean } | null>(null);
+  const [isOffCountOpen, setIsOffCountOpen] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -95,7 +101,14 @@ export default function RosterSheetPage() {
         if (shiftsRes.ok) setGlobalShifts(await shiftsRes.json());
         if (settingsRes.ok) {
           const s = await settingsRes.json();
-          if (s && !s.error) setOrgSettings(s);
+          if (s && !s.error) {
+            setOrgSettings(s);
+            try {
+              localStorage.setItem("hospital_org_settings", JSON.stringify(s));
+            } catch {
+              // ignore
+            }
+          }
         }
       } catch (error) {
         console.error("Failed to fetch roster dependencies:", error);
@@ -214,6 +227,40 @@ export default function RosterSheetPage() {
   }, [globalShifts, activeDeptObj]);
 
   const activeDeptStaff = staffList.filter(s => s.department === selectedDept && s.status === "Active");
+
+  const offCountTarget = useMemo(
+    () => computeTargetOffCount(daysInMonth, (dk) => publicHolidays.find(h => h.date.startsWith(dk))),
+    [daysInMonth, publicHolidays]
+  );
+
+  const offCountRows = useMemo(() => {
+    const sorted = [...activeDeptStaff].sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
+    return sorted.map((person, index) => ({
+      person,
+      sr: person.sequence || index + 1,
+      counts: computeEmployeeOffCount({
+        empId: person.empId,
+        days: daysInMonth,
+        departmentShifts,
+        assignments,
+        getHolidayForDay: (dk) => publicHolidays.find(h => h.date.startsWith(dk)),
+        target: offCountTarget.total,
+      }),
+    }));
+  }, [activeDeptStaff, daysInMonth, departmentShifts, assignments, publicHolidays, offCountTarget.total]);
+
+  const offCountSummary = useMemo(() => {
+    let match = 0;
+    let less = 0;
+    let more = 0;
+    for (let i = 0; i < offCountRows.length; i++) {
+      const s = offCountRows[i].counts.status;
+      if (s === "match") match++;
+      else if (s === "less") less++;
+      else more++;
+    }
+    return { match, less, more };
+  }, [offCountRows]);
 
   const sortAssignedIds = (ids: string[]) => {
     return [...ids].sort((a, b) => {
@@ -601,6 +648,14 @@ export default function RosterSheetPage() {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-1.5 shrink-0 relative">
+          <button
+            type="button"
+            onClick={() => setIsOffCountOpen(true)}
+            title={`Check employee off counts (Target: ${offCountTarget.total} = ${offCountTarget.sundays} Sun + ${offCountTarget.holidays} PH)`}
+            className="flex items-center justify-center gap-1 px-2 h-8 bg-white border border-emerald-300 text-emerald-700 rounded-sm font-bold text-[10px] hover:bg-emerald-50 transition-colors shadow-sm cursor-pointer"
+          >
+            <Calculator className="h-3.5 w-3.5" /> Off Count
+          </button>
           <div className="relative">
             <button 
               onClick={() => setIsExportOpen(!isExportOpen)}
@@ -1032,6 +1087,101 @@ export default function RosterSheetPage() {
                 className="px-4 py-1 text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded shadow-sm transition-colors"
               >
                 Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* OFF COUNT MODAL */}
+      {isOffCountOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4 print:hidden" onClick={() => setIsOffCountOpen(false)}>
+          <div className="bg-white rounded-md shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-200" onClick={e => e.stopPropagation()}>
+            <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Off Count Summary — {selectedDept || "All"} ({MONTHS[selectedMonth]} {selectedYear})
+                </h2>
+                <p className="text-[11px] text-slate-600">
+                  Expected Offs: {offCountTarget.total} ({offCountTarget.sundays} Sundays + {offCountTarget.holidays} Public Holidays
+                  {offCountTarget.overlap > 0 ? `, ${offCountTarget.overlap} on Sunday` : ""})
+                </p>
+              </div>
+              <button type="button" onClick={() => setIsOffCountOpen(false)} className="text-slate-500 hover:bg-slate-200 p-1 rounded cursor-pointer">
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="px-4 py-2 border-b border-slate-200 bg-white flex flex-wrap items-center gap-4 text-[11px] shrink-0">
+              <span style={{ color: "#15803d" }}>Green Match ({offCountTarget.total}): {offCountSummary.match}</span>
+              <span style={{ color: "#dc2626" }}>Red Less (&lt;{offCountTarget.total}): {offCountSummary.less}</span>
+              <span style={{ color: "#c2410c" }}>Orange More (&gt;{offCountTarget.total}): {offCountSummary.more}</span>
+            </div>
+
+            <div className="flex-1 overflow-auto thin-scrollbar">
+              <table className="w-full text-left border-collapse text-[11px]">
+                <thead className="sticky top-0 bg-slate-800 text-slate-100 uppercase text-[9.5px]">
+                  <tr>
+                    <th className="py-1.5 px-2 text-center w-12">Sr</th>
+                    <th className="py-1.5 px-2">Employee Name</th>
+                    <th className="py-1.5 px-2 text-center w-24">Emp ID</th>
+                    <th className="py-1.5 px-2 text-center w-14">WO</th>
+                    <th className="py-1.5 px-2 text-center w-14">RD</th>
+                    <th className="py-1.5 px-2 text-center w-14">PH</th>
+                    <th className="py-1.5 px-2 text-center w-20">Off Count</th>
+                    <th className="py-1.5 px-2 text-center w-16">Target</th>
+                    <th className="py-1.5 px-2 text-center w-20">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {offCountRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="p-6 text-center text-slate-500">
+                        No active staff mapped to {selectedDept || "this department"}.
+                      </td>
+                    </tr>
+                  ) : (
+                    offCountRows.map(({ person, sr, counts }) => {
+                      const st = getOffCountCellStyle(counts.status);
+                      return (
+                        <tr key={person.id} className="hover:bg-slate-50">
+                          <td className="py-1.5 px-2 text-center tabular-nums text-slate-600">{sr}</td>
+                          <td className="py-1.5 px-2 text-slate-900">{person.name}</td>
+                          <td className="py-1.5 px-2 text-center font-mono text-slate-600">{person.empId}</td>
+                          <td className="py-1.5 px-2 text-center tabular-nums text-slate-700">{counts.wo}</td>
+                          <td className="py-1.5 px-2 text-center tabular-nums text-slate-700">{counts.rd}</td>
+                          <td className="py-1.5 px-2 text-center tabular-nums text-slate-700">{counts.ph}</td>
+                          <td
+                            className="py-1.5 px-2 text-center tabular-nums"
+                            style={{ backgroundColor: st.bg, color: st.color }}
+                          >
+                            {counts.total}
+                          </td>
+                          <td className="py-1.5 px-2 text-center tabular-nums text-slate-700">
+                            {counts.target}
+                          </td>
+                          <td
+                            className="py-1.5 px-2 text-center"
+                            style={{ backgroundColor: st.bg, color: st.color }}
+                          >
+                            {st.label}
+                            {counts.diff !== 0 ? ` (${counts.diff > 0 ? "+" : ""}${counts.diff})` : ""}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="px-4 py-2 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsOffCountOpen(false)}
+                className="px-4 py-1.5 text-[11px] font-bold text-white bg-slate-800 hover:bg-slate-900 rounded cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>

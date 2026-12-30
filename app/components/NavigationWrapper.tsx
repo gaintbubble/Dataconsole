@@ -9,12 +9,16 @@ export default function NavigationWrapper({ children }: { children: React.ReactN
   const pathname = usePathname();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // ISOLATION: Hide the Data Console sidebar/header on login, portal, AND all roster pages
+  // ISOLATION: Hide the Data Console sidebar/header on login, portal, roster, metrics, AND quality-control pages
   if (
     pathname === "/" ||
     pathname === "/login" || 
     pathname === "/portal" || 
-    pathname?.startsWith("/roster")
+    pathname?.startsWith("/roster") ||
+    pathname?.startsWith("/metrics") ||
+    pathname?.startsWith("/quality-control") ||
+    pathname === "/masters" ||
+    pathname?.startsWith("/masters")
   ) {
     return <main className="flex-1 w-full h-screen">{children}</main>;
   }
