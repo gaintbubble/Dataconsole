@@ -774,7 +774,7 @@ export default function RosterSheetPage() {
                       const assignedIds = sortAssignedIds(assignments[cellKey] || []);
                       
                       return (
-                        <td key={shift.name} className="p-0 border border-slate-200 print:border-black relative h-12 print:h-[31px] align-middle hover:bg-blue-50 transition-colors cursor-pointer" onClick={(e) => openAssignmentModal(e, dateKey, shift.name, displayDate)} style={rowStyle}>
+                        <td key={shift.name} className="p-0 border border-slate-200 print:border-black relative h-[21.6px] print:h-[31px] align-middle hover:bg-blue-50 transition-colors cursor-pointer" onClick={(e) => openAssignmentModal(e, dateKey, shift.name, displayDate)} style={rowStyle}>
                           <div className="w-full h-full flex flex-wrap items-center justify-center p-1.5 print:p-0.5">
                             {assignedIds.length > 0 ? (
                               <div className="flex flex-wrap items-center justify-center gap-0.5 px-1">
@@ -851,27 +851,27 @@ export default function RosterSheetPage() {
                     <table className={`w-full text-[10px] print:text-[15px] border-collapse border border-slate-400 print:border-black table-fixed ${chunkIdx > 0 ? '-mt-[1px]' : ''}`}>
                       <tbody>
                         <tr>
-                          <th className="border border-slate-400 print:border-black bg-slate-100 print:bg-slate-50 p-1.5 print:p-1 pl-2 text-left w-16 whitespace-nowrap text-slate-700 font-bold h-8 print:h-8">
+                          <th className="border border-slate-400 print:border-black bg-slate-100 print:bg-slate-50 p-1.5 print:p-1 pl-2 text-left w-16 whitespace-nowrap text-slate-700 font-bold h-[21.6px] print:h-8">
                             Name
                           </th>
                           {chunk.map(staff => (
-                            <td key={`name-${staff.id}`} className="border border-slate-400 print:border-black p-1.5 print:p-1 text-center leading-tight text-[10px] print:text-[15px] break-words h-8 print:h-8">
+                            <td key={`name-${staff.id}`} className="border border-slate-400 print:border-black p-1.5 print:p-1 text-center leading-tight text-[10px] print:text-[15px] break-words h-[21.6px] print:h-8">
                               <span className="font-bold text-black">({staff.sequence || "-"})</span> <span className="font-medium text-slate-800">{staff.name}</span>
                             </td>
                           ))}
                           {Array.from({ length: colsPerRow - chunk.length }).map((_, i) => (
-                            <td key={`empty-name-${chunkIdx}-${i}`} className="border border-slate-400 print:border-black p-1.5 print:p-0.5 h-8 print:h-5 bg-slate-50 print:bg-transparent"></td>
+                            <td key={`empty-name-${chunkIdx}-${i}`} className="border border-slate-400 print:border-black p-1.5 print:p-0.5 h-[21.6px] print:h-5 bg-slate-50 print:bg-transparent"></td>
                           ))}
                         </tr>
                         <tr>
-                          <th className="border border-slate-400 print:border-black bg-slate-100 print:bg-slate-50 p-1.5 print:p-1 pl-2 text-left w-16 whitespace-nowrap text-slate-700 font-bold h-8 print:h-8">
+                          <th className="border border-slate-400 print:border-black bg-slate-100 print:bg-slate-50 p-1.5 print:p-1 pl-2 text-left w-16 whitespace-nowrap text-slate-700 font-bold h-[21.6px] print:h-8">
                             Sign
                           </th>
                           {chunk.map(staff => (
-                            <td key={`sign-${staff.id}`} className="border border-slate-400 print:border-black p-1.5 print:p-1 h-8 print:h-8"></td>
+                            <td key={`sign-${staff.id}`} className="border border-slate-400 print:border-black p-1.5 print:p-1 h-[21.6px] print:h-8"></td>
                           ))}
                           {Array.from({ length: colsPerRow - chunk.length }).map((_, i) => (
-                            <td key={`empty-sign-${chunkIdx}-${i}`} className="border border-slate-400 print:border-black p-1.5 print:p-0.5 h-8 print:h-5 bg-slate-50 print:bg-transparent"></td>
+                            <td key={`empty-sign-${chunkIdx}-${i}`} className="border border-slate-400 print:border-black p-1.5 print:p-0.5 h-[21.6px] print:h-5 bg-slate-50 print:bg-transparent"></td>
                           ))}
                         </tr>
                       </tbody>

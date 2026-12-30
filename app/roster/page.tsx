@@ -691,7 +691,7 @@ export default function RosterPage() {
         <div className={`roster-table-container ${isExportingPDF ? 'overflow-visible' : 'overflow-auto'}`} style={!isExportingPDF ? { height: 'calc(100vh - 200px)' } : {}}>
           <table className="w-full text-[11px] border-collapse min-w-max">
             <thead className="bg-slate-800 text-slate-100 shadow-sm print-color-adjust-exact">
-              <tr className="h-9">
+              <tr className="h-[21.6px] print:h-9">
                 <th className="border border-slate-600 print:border-slate-500 px-2 py-2 text-center font-bold w-12 sticky left-0 top-0 z-30 bg-slate-800 print:text-[16px]">Sr</th>
                 <th className="border border-slate-600 print:border-slate-500 px-3 py-2 text-left font-bold w-40 sticky left-12 top-0 z-30 bg-slate-800 print:text-[16px]">Employee Name</th>
                 <th className="border border-slate-600 print:border-slate-500 px-2 py-2 text-center font-bold w-20 sticky left-[13rem] top-0 z-30 bg-slate-800 print:text-[16px]">Emp ID</th>
@@ -718,8 +718,8 @@ export default function RosterPage() {
                   </th>
                 )}
               </tr>
-              <tr className="h-7">
-                <th colSpan={3} className="border border-slate-600 print:border-slate-500 px-2 py-1 text-center text-[10px] font-medium text-slate-300 sticky left-0 top-9 z-30 bg-slate-700 print:text-[16px]">
+              <tr className="h-[21.6px] print:h-7">
+                <th colSpan={3} className="border border-slate-600 print:border-slate-500 px-2 py-1 text-center text-[10px] font-medium text-slate-300 sticky left-0 top-[21.6px] print:top-9 z-30 bg-slate-700 print:text-[16px]">
                   Weekday
                 </th>
                 {daysInMonth.map(day => {
@@ -730,7 +730,7 @@ export default function RosterPage() {
                   return (
                     <th 
                       key={`day-${day.toISOString()}`} 
-                      className={`border border-slate-600 print:border-slate-500 p-1 text-center text-[9px] print:text-[15px] font-bold uppercase bg-slate-700 sticky top-9 z-10 ${isSunday && !holiday ? 'text-red-400' : 'text-slate-300'}`}
+                      className={`border border-slate-600 print:border-slate-500 p-1 text-center text-[9px] print:text-[15px] font-bold uppercase bg-slate-700 sticky top-[21.6px] print:top-9 z-10 ${isSunday && !holiday ? 'text-red-400' : 'text-slate-300'}`}
                       style={holiday ? { color: holiday.color } : {}}
                       title={holiday ? holiday.name : undefined}
                     >
@@ -739,7 +739,7 @@ export default function RosterPage() {
                   );
                 })}
                 {showOffCount && (
-                  <th className="border border-slate-600 p-1 text-center text-[9px] font-bold bg-slate-700 text-slate-200 sticky right-0 top-9 z-30 print:hidden">
+                  <th className="border border-slate-600 p-1 text-center text-[9px] font-bold bg-slate-700 text-slate-200 sticky right-0 top-[21.6px] z-30 print:hidden">
                     /{offCountTarget.total}
                   </th>
                 )}

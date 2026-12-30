@@ -56,7 +56,7 @@ export default function RosterLayout({ children }: { children: React.ReactNode }
 
       {/* ROSTER-SPECIFIC SIDEBAR */}
       {!isViewMode && (
-        <div className={`
+        <aside className={`
           fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 md:relative md:translate-x-0
           ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}
           ${isCollapsed ? 'md:w-14' : 'md:w-[152px]'} 
@@ -115,7 +115,7 @@ export default function RosterLayout({ children }: { children: React.ReactNode }
               );
             })}
           </nav>
-        </div>
+        </aside>
       )}
 
       {/* ROSTER MAIN CONTENT AREA */}
